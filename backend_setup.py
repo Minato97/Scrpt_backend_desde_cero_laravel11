@@ -13,7 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-ZIP_DEFAULT = "backend-repo.zip"
+ZIP_DEFAULT = "backend-api-laravel11-main.zip"
 GENERATOR_SCRIPT = "laravel_generator.py"
 
 
@@ -117,11 +117,6 @@ def get_user_input():
         db_name = project_name
         print_info(f"Usando '{db_name}' como nombre de BD")
 
-    db_port = input(f"{Colors.BOLD}🐳 Puerto MySQL (default: 3307): {Colors.END}").strip()
-    if not db_port:
-        db_port = "3307"
-        print_info(f"Usando puerto {db_port}")
-
     while True:
         workbench_file = input(
             f"{Colors.BOLD}📐 Ruta completa del archivo .mwb de Workbench (OBLIGATORIO): {Colors.END}"
@@ -151,7 +146,8 @@ def get_user_input():
     return {
         'project_name': project_name,
         'db_name': db_name,
-        'db_port': db_port,
+        'db_port': '3306',
+        'redis_port': '6379',
         'workbench_file': workbench_file,
         'repo_url': repo_url
     }
@@ -164,6 +160,7 @@ def setup_laravel_project(config):
     project_name = config['project_name']
     db_name = config['db_name']
     db_port = config['db_port']
+    redis_port = config['redis_port']
 
     print_info(f"Creando directorio {project_name}...")
     os.makedirs(project_name, exist_ok=True)
@@ -197,19 +194,29 @@ def setup_laravel_project(config):
 
     print_info("Configurando docker-compose.yml...")
     with open("docker-compose.yml", "r") as f:
-        lines = f.readlines()
-
-    with open("docker-compose.yml", "w") as f:
-        for line in lines:
-            if "container_name" not in line:
-                f.write(line)
-
-    with open("docker-compose.yml", "r") as f:
         content = f.read()
 
+    # Nombres de contenedores con el nombre del proyecto
+    content = content.replace("container_name: backend_api_app",
+                              f"container_name: {project_name}_app")
+    content = content.replace("container_name: backend_api_nginx",
+                              f"container_name: {project_name}_nginx")
+    content = content.replace("container_name: backend_api_mysql",
+                              f"container_name: {project_name}_mysql")
+    content = content.replace("container_name: backend_api_phpmyadmin",
+                              f"container_name: {project_name}_phpmyadmin")
+    content = content.replace("container_name: backend_api_redis",
+                              f"container_name: {project_name}_redis")
+
+    # Base de datos
     content = content.replace("MYSQL_DATABASE: laravel_backend",
                               f"MYSQL_DATABASE: {db_name}")
-    content = content.replace('"3306:3306"', f'"{db_port}:3306"')
+    content = content.replace("MYSQL_DATABASE: backend_api",
+                              f"MYSQL_DATABASE: {db_name}")
+
+    # Puertos (por defecto, se reemplazan por si el compose trae otros valores)
+    content = re.sub(r'"3306:3306"', f'"{db_port}:3306"', content)
+    content = re.sub(r'"6379:6379"', f'"{redis_port}:6379"', content)
 
     with open("docker-compose.yml", "w") as f:
         f.write(content)
@@ -225,11 +232,22 @@ def setup_laravel_project(config):
     with open(".env", "r") as f:
         env = f.read()
 
+    # Base de datos
     env = re.sub(r"DB_USERNAME=.*", "DB_USERNAME=laravel", env)
     env = re.sub(r"DB_PASSWORD=.*", "DB_PASSWORD=root", env)
     env = re.sub(r"DB_DATABASE=.*", f"DB_DATABASE={db_name}", env)
     env = re.sub(r"DB_HOST=.*", "DB_HOST=db", env)
     env = re.sub(r"DB_PORT=.*", "DB_PORT=3306", env)
+
+    # Redis (host apunta al nombre del servicio Docker)
+    env = re.sub(r"REDIS_HOST=.*", "REDIS_HOST=redis", env)
+    env = re.sub(r"REDIS_PORT=.*", "REDIS_PORT=6379", env)
+    env = re.sub(r"REDIS_PASSWORD=.*", "REDIS_PASSWORD=null", env)
+
+    # Aprovechar Redis para cache, sesiones y colas
+    env = re.sub(r"CACHE_STORE=.*", "CACHE_STORE=redis", env)
+    env = re.sub(r"SESSION_DRIVER=.*", "SESSION_DRIVER=redis", env)
+    env = re.sub(r"QUEUE_CONNECTION=.*", "QUEUE_CONNECTION=redis", env)
 
     with open(".env", "w") as f:
         f.write(env)
@@ -316,8 +334,8 @@ def setup_laravel_app(config, app_container):
     print_info("Generando APP_KEY...")
     run(["docker", "exec", app_container, "php", "artisan", "key:generate"])
 
-    print_info("Generando JWT_SECRET...")
-    run(["docker", "exec", app_container, "php", "artisan", "jwt:secret"])
+    # print_info("Generando JWT_SECRET...")
+    # run(["docker", "exec", app_container, "php", "artisan", "jwt:secret"])
 
     print_success("Claves generadas")
 
@@ -389,6 +407,18 @@ def generate_backend_from_workbench(config, project_path, app_container):
             shutil.copy2(src_file, dst_file)
         print_success(f"✓ Controladores copiados ({len(os.listdir(controllers_src))} archivos)")
 
+    # ── Requests ──────────────────────────────────────────────────────────────
+    requests_src = os.path.join(temp_output, "requests")
+    requests_dst = "app/Http/Requests"
+
+    if os.path.exists(requests_src):
+        os.makedirs(requests_dst, exist_ok=True)
+        for file in os.listdir(requests_src):
+            src_file = os.path.join(requests_src, file)
+            dst_file = os.path.join(requests_dst, file)
+            shutil.copy2(src_file, dst_file)
+        print_success(f"✓ Requests copiados ({len(os.listdir(requests_src))} archivos)")
+
     # ── Seeders ───────────────────────────────────────────────────────────────
     seeders_src = os.path.join(temp_output, "seeders")
     seeders_dst = "database/seeders"
@@ -400,7 +430,6 @@ def generate_backend_from_workbench(config, project_path, app_container):
         for file in os.listdir(seeders_src):
             src_file = os.path.join(seeders_src, file)
 
-            # El DatabaseSeeder.php generado REEMPLAZA al existente
             if file == "DatabaseSeeder.php":
                 dst_file = os.path.join(seeders_dst, file)
                 shutil.copy2(src_file, dst_file)
@@ -445,11 +474,9 @@ def generate_backend_from_workbench(config, project_path, app_container):
         text=True
     )
 
-    # Mostrar stdout siempre (Laravel imprime el progreso aquí)
     if migration_result.stdout.strip():
         print(migration_result.stdout)
 
-    # Mostrar stderr siempre (warnings, notices y errores reales)
     if migration_result.stderr.strip():
         print(f"{Colors.YELLOW}[stderr]{Colors.END}")
         print(migration_result.stderr)
@@ -474,11 +501,9 @@ def generate_backend_from_workbench(config, project_path, app_container):
         text=True
     )
 
-    # Mostrar stdout siempre
     if seeder_result.stdout.strip():
         print(seeder_result.stdout)
 
-    # Mostrar stderr siempre
     if seeder_result.stderr.strip():
         print(f"{Colors.YELLOW}[stderr]{Colors.END}")
         print(seeder_result.stderr)
@@ -536,10 +561,12 @@ def print_final_summary(config, backend_generated):
 
     project_name = config['project_name']
     db_port = config['db_port']
+    redis_port = config['redis_port']
 
     print(f"{Colors.BOLD}Proyecto:{Colors.END} {project_name}")
     print(f"{Colors.BOLD}Base de datos:{Colors.END} {config['db_name']}")
     print(f"{Colors.BOLD}Puerto MySQL:{Colors.END} {db_port}")
+    print(f"{Colors.BOLD}Puerto Redis:{Colors.END} {redis_port}")
 
     if backend_generated:
         print(f"{Colors.BOLD}Backend generado:{Colors.END} {Colors.GREEN}SÍ{Colors.END}")
@@ -553,6 +580,7 @@ def print_final_summary(config, backend_generated):
     print(f"  • API:        http://localhost:8000")
     print(f"  • phpMyAdmin: http://localhost:8080")
     print(f"  • MySQL:      localhost:{db_port}")
+    print(f"  • Redis:      localhost:{redis_port}")
 
     print(f"\n{Colors.BOLD}📝 Comandos útiles:{Colors.END}")
     print(f"  • Ver logs:     docker compose -p {project_name} logs -f")
@@ -565,9 +593,11 @@ def print_final_summary(config, backend_generated):
         print(f"  ✅ Migraciones ejecutadas")
         print(f"  ✅ Modelos con relaciones")
         print(f"  ✅ Controladores API con CRUD")
+        print(f"  ✅ FormRequests (Store/Update) por cada recurso")
         print(f"  ✅ Rutas configuradas")
         print(f"  ✅ Seeders con datos de prueba (10 registros por tabla)")
         print(f"  ✅ DatabaseSeeder.php con orden correcto de FK")
+        print(f"  ✅ Redis configurado para cache, sesiones y colas")
 
 
 def main():

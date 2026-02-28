@@ -1,6 +1,6 @@
 # 🚀 Laravel Backend Complete Setup
 
-Herramienta de automatización que levanta un proyecto Laravel completo con Docker y genera todo el backend (modelos, migraciones, controladores, rutas y seeders) a partir de un diagrama de base de datos creado en **MySQL Workbench** (`.mwb`).
+Herramienta de automatización que levanta un proyecto **Laravel 11** completo con Docker y genera todo el backend (modelos, migraciones, controladores, FormRequests, Resources, rutas y seeders) a partir de un diagrama de base de datos creado en **MySQL Workbench** (`.mwb`).
 
 ---
 
@@ -18,10 +18,10 @@ Antes de ejecutar el script asegúrate de tener instalado:
 También necesitas tener en el mismo directorio:
 
 ```
-backend-repo.zip      ← proyecto Laravel base con docker-compose.yml
-laravel_generator.py  ← generador de código
-backend_setup.py      ← script principal (este)
-tu_modelo.mwb         ← tu diagrama de Workbench
+backend-api-laravel11-main.zip  ← proyecto Laravel 11 base con docker-compose.yml
+laravel_generator.py            ← generador de código
+setup_laravel.py                ← script principal (este)
+tu_modelo.mwb                   ← tu diagrama de Workbench
 ```
 
 ---
@@ -29,24 +29,25 @@ tu_modelo.mwb         ← tu diagrama de Workbench
 ## ▶️ Cómo ejecutar
 
 ```bash
-python3 backend_setup.py
+python3 setup_laravel.py
 ```
 
 El script es interactivo y pedirá:
 
-1. **Nombre del proyecto** — se crea una carpeta con ese nombre
+1. **Nombre del proyecto** — se crea una carpeta con ese nombre y se usa como prefijo de todos los contenedores Docker
 2. **Nombre de la base de datos** — si se deja vacío usa el nombre del proyecto
-3. **Puerto MySQL** — por default `3307`
-4. **Ruta al archivo `.mwb`** — ruta completa o relativa al modelo de Workbench
-5. **URL del repositorio Git** — opcional, para hacer push automático
+3. **Ruta al archivo `.mwb`** — ruta completa o relativa al modelo de Workbench *(obligatorio)*
+4. **URL del repositorio Git** — opcional, para hacer push automático al finalizar
+
+> Los puertos se asignan por default: MySQL en `3306`, Redis en `6379`. No se pregunta al usuario para simplificar la configuración.
 
 ---
 
 ## ⚙️ Fases del proceso
 
 ```
-FASE 1 → Descomprimir y configurar el proyecto Laravel base
-FASE 2 → Levantar contenedores Docker (app + db + phpMyAdmin)
+FASE 1 → Descomprimir y configurar el proyecto Laravel 11 base
+FASE 2 → Levantar contenedores Docker (app + nginx + mysql + phpmyadmin + redis)
 FASE 3 → Instalar dependencias Composer, generar APP_KEY y JWT_SECRET
 FASE 4 → Parsear el .mwb y generar todo el código backend
 FASE 5 → Push al repositorio Git (opcional)
@@ -54,26 +55,239 @@ FASE 5 → Push al repositorio Git (opcional)
 
 Al finalizar el backend queda corriendo con:
 
-| Servicio | URL |
+| Servicio | URL / Host |
 |---|---|
 | API Laravel | http://localhost:8000 |
 | phpMyAdmin | http://localhost:8080 |
-| MySQL | localhost:3307 (o el puerto elegido) |
+| MySQL | localhost:3306 |
+| Redis | localhost:6379 |
+
+---
+
+## 🐳 Contenedores Docker
+
+El `docker-compose.yml` levanta **5 servicios**, todos nombrados con el prefijo del proyecto:
+
+| Servicio | Imagen | Descripción |
+|---|---|---|
+| `{proyecto}_app` | PHP 8.2 + FPM | Contenedor principal de Laravel |
+| `{proyecto}_nginx` | nginx:latest | Servidor web, expone el puerto 8000 |
+| `{proyecto}_mysql` | mysql:8.0 | Base de datos MySQL |
+| `{proyecto}_phpmyadmin` | phpmyadmin:latest | Interfaz web de administración DB |
+| `{proyecto}_redis` | redis:latest | Cache, sesiones y colas |
+
+### Redis configurado automáticamente en `.env`
+
+El script configura Laravel 11 para usar Redis en los tres drivers principales:
+
+```dotenv
+REDIS_HOST=redis
+REDIS_PORT=6379
+CACHE_STORE=redis
+SESSION_DRIVER=redis
+QUEUE_CONNECTION=redis
+```
+
+---
+
+## 🆕 Novedades en Laravel 11
+
+Esta herramienta está diseñada específicamente para **Laravel 11**. Los cambios más importantes respecto a versiones anteriores que afectan la generación de código:
+
+### Estructura simplificada
+Laravel 11 elimina varios archivos que existían en Laravel 10:
+- Ya no existe `app/Http/Kernel.php` — el middleware se registra en `bootstrap/app.php`
+- Ya no existe `app/Providers/RouteServiceProvider.php` — las rutas se cargan automáticamente
+- El archivo `routes/api.php` **no existe por defecto** — se activa con `php artisan install:api`
+
+### API routes con `install:api`
+El script base ya viene configurado con las rutas API activadas. Si lo haces manualmente:
+
+```bash
+php artisan install:api
+```
+
+Esto crea `routes/api.php` y registra el prefijo `/api` automáticamente sin necesidad de `RouteServiceProvider`.
+
+### Migraciones
+Laravel 11 incluye por defecto las migraciones de `users`, `cache` y `jobs`. El generador respeta esto: **no crea una migración nueva para `users`**, sino una migración `add_columns` que solo agrega los campos extras definidos en tu Workbench.
+
+---
+
+## 🔐 Autenticación con Sanctum
+
+Esta herramienta usa **Laravel Sanctum** como sistema de autenticación de API — la opción recomendada y oficial en Laravel 11.
+
+### ¿Por qué Sanctum y no JWT?
+
+| Característica | Sanctum | JWT |
+|---|---|---|
+| Mantenimiento | Oficial Laravel | Paquete de terceros |
+| Instalación en L11 | Incluido (`install:api`) | Requiere `php-open-source-saver/jwt-auth` |
+| Tipo de token | Opaco (guardado en DB) | Firmado (stateless) |
+| Revocación inmediata | ✅ Sí | ⚠️ Requiere blacklist |
+| Multi-dispositivo | ✅ Token por dispositivo | ❌ No nativo |
+| Ideal para | Apps móviles, SPAs | Microservicios |
+
+**Sanctum es la elección correcta** para APIs consumidas por apps móviles (Flutter, React Native) o SPAs (Vue, React, Next.js). JWT solo tiene ventaja real en arquitecturas de microservicios donde no hay base de datos compartida.
+
+### Cómo proteger rutas con Sanctum
+
+En `routes/api.php`, envuelve las rutas protegidas con el middleware `auth:sanctum`:
+
+```php
+use Illuminate\Support\Facades\Route;
+
+// Rutas públicas
+Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register']);
+
+// Rutas protegidas
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::apiResource('reportes', ReportController::class);
+    Route::apiResource('centros-reciclaje', CentrosreciclajeController::class);
+    // ... resto de rutas generadas
+});
+```
+
+### Login y generación de token
+
+```php
+// En AuthController@login
+public function login(Request $request)
+{
+    if (!Auth::attempt($request->only('email', 'password'))) {
+        return response()->json(['message' => 'Credenciales incorrectas'], 401);
+    }
+
+    $user = Auth::user();
+    $token = $user->createToken('auth_token')->plainTextToken;
+
+    return response()->json([
+        'access_token' => $token,
+        'token_type'   => 'Bearer',
+        'user'         => $user,
+    ]);
+}
+
+// En AuthController@logout
+public function logout(Request $request)
+{
+    $request->user()->currentAccessToken()->delete();
+    return response()->json(['message' => 'Sesión cerrada']);
+}
+```
+
+El cliente manda el token en cada request:
+
+```
+Authorization: Bearer 1|abc123xyz...
+```
 
 ---
 
 ## 📐 Lo que genera automáticamente
 
-Por cada tabla del modelo Workbench se genera:
+Por cada tabla del modelo Workbench se generan **5 archivos**:
 
-- **Migración** — con todos los campos, tipos, nullable, defaults y foreign keys usando la sintaxis moderna de Laravel (`foreignId()->constrained()`)
-- **Modelo Eloquent** — con `$fillable`, `$casts`, relaciones `belongsTo` y `hasMany` detectadas automáticamente, soporte para `SoftDeletes` si existe columna `deleted_at`
-- **Controlador API** — CRUD completo (`index`, `store`, `show`, `update`, `destroy`) con validación de reglas generada por tipo de campo y eager loading de relaciones
-- **Seeder** — 10 registros de prueba con datos Faker realistas en español (`es_MX`)
-- **Rutas** — `Route::apiResource()` para cada tabla en `routes/api.php`
-- **DatabaseSeeder.php** — con todas las llamadas en el **orden correcto de dependencias** para respetar las foreign keys
+### 1. Migración
+- Tipos correctos, nullable, defaults y foreign keys con sintaxis moderna `foreignId()->constrained()`
+- Detección automática de `SoftDeletes` si existe columna `deleted_at`
+- **Para la tabla `users`**: genera `add_columns_to_users_table` en lugar de `create_users_table` — agrega solo los campos que no trae la migración base de Laravel
 
-> Las tablas `users`, `rol` y `estatus` son excluidas de la generación de seeders ya que se asume que tienen sus propios seeders (`RolSeeder`, `EstatusSeeder`, `UserSeeder`) que se llaman primero.
+### 2. Modelo Eloquent
+- `$fillable` con todos los campos no automáticos
+- `$casts` inferidos por tipo de columna (`datetime`, `boolean`, `decimal`, etc.)
+- Relaciones `belongsTo` y `hasMany` detectadas automáticamente desde las FKs del diagrama
+- `use SoftDeletes` si la tabla tiene columna `deleted_at`
+- **La tabla `users` no genera modelo** — se respeta el `User.php` existente de Laravel
+
+### 3. Controlador API
+- CRUD completo (`index`, `store`, `show`, `update`, `destroy`)
+- Usa `StoreXxxRequest` y `UpdateXxxRequest` en lugar de `Request` inline
+- Llama `$request->validated()` directamente — sin `$request->validate([...])` en el controlador
+- Eager loading automático de relaciones con `->with([...])` en `index` y `->load([...])` en store/update/show
+
+### 4. FormRequests — **nuevo**
+Por cada tabla se generan **dos** FormRequests:
+
+| Archivo | Uso | Comportamiento de `required` |
+|---|---|---|
+| `StoreXxxRequest.php` | Método `store()` | `required` en campos NOT NULL |
+| `UpdateXxxRequest.php` | Método `update()` | `sometimes\|required` (PATCH-friendly) |
+
+- Validaciones de tipo inferidas: `integer`, `numeric`, `string`, `date`, `boolean`, `array`
+- Largo máximo incluido: `max:45`, `max:255`, etc.
+- Validación `exists:tabla,id` automática para columnas FK
+- Validación `unique:tabla,email` automática para campos de email (solo en Store)
+- Método `messages()` vacío listo para personalizar
+
+### 5. Seeder
+- 10 registros de prueba con Faker en español (`es_MX`)
+- Precarga de IDs de tablas relacionadas con `->pluck('id')` para respetar FKs
+- Las tablas `users`, `roles` y `estatus` no generan seeder — se asume que tienen `UserSeeder`, `RolSeeder` y `EstatusSeeder` propios
+
+### + Rutas y DatabaseSeeder
+- `Route::apiResource()` por cada tabla en `routes/api.php`
+- `DatabaseSeeder.php` con todas las llamadas en **orden topológico correcto** respetando dependencias de FK
+
+---
+
+## 📁 Estructura generada
+
+```
+<proyecto>/
+├── app/
+│   └── Http/
+│       ├── Controllers/
+│       │   └── Api/
+│       │       ├── ReportController.php        ← CRUD con FormRequests
+│       │       ├── CentrosreciclajeController.php
+│       │       └── ...
+│       └── Requests/                           ← nuevo
+│           ├── StoreReportRequest.php
+│           ├── UpdateReportRequest.php
+│           ├── StoreCentrosreciclajeRequest.php
+│           └── ...
+├── app/
+│   └── Models/
+│       ├── Report.php                          ← con relaciones y casts
+│       ├── Centrosreciclaje.php
+│       └── ...
+├── database/
+│   ├── migrations/
+│   │   ├── ..._create_roles_table.php          ← ordenadas por FK
+│   │   ├── ..._create_estatus_table.php
+│   │   ├── ..._add_columns_to_users_table.php  ← solo agrega campos extra
+│   │   ├── ..._create_tipoResiduo_table.php
+│   │   ├── ..._create_reportes_table.php
+│   │   └── ...
+│   └── seeders/
+│       ├── DatabaseSeeder.php                  ← orden correcto de FK
+│       ├── ReportSeeder.php                    ← 10 registros Faker es_MX
+│       └── ...
+└── routes/
+    └── api.php                                 ← apiResource por tabla
+```
+
+---
+
+## 🔢 Orden de migraciones
+
+El generador ordena las migraciones usando un algoritmo **DFS topológico** sobre el grafo de dependencias FK. Cada migración recibe un timestamp con 1 segundo de diferencia, garantizando el orden correcto independientemente de cuándo se ejecute el generador.
+
+Para tu modelo `vertederos` el orden resultante es:
+
+```
+roles            → sin dependencias
+estatus          → sin dependencias
+add_columns users → depende de roles y estatus
+tipoResiduo      → sin dependencias
+centrosReciclaje → sin dependencias
+reportes         → depende de tipoResiduo, users, estatus, centrosReciclaje
+guiasSeparacion  → sin dependencias
+```
 
 ---
 
@@ -105,12 +319,6 @@ Por cada tabla del modelo Workbench se genera:
 
 Este es el error más común. Cuando agregas una columna de tipo `VARCHAR` en Workbench, **debes escribir el número de caracteres máximos** en el campo `Length`.
 
-**Cómo hacerlo en Workbench:**
-
-1. Doble clic en la tabla → pestaña **Columns**
-2. En la columna `Datatype` escribe `VARCHAR(100)` directamente, o bien
-3. Escribe `VARCHAR` en Datatype y luego `100` en el campo **Length** a la derecha
-
 ```
 ✅ CORRECTO                    ❌ INCORRECTO
 VARCHAR(100)  → nombres        VARCHAR  → nombres (sin largo)
@@ -118,7 +326,7 @@ VARCHAR(255)  → descripcion    VARCHAR  → descripcion
 VARCHAR(20)   → telefono       VARCHAR  → telefono
 ```
 
-Si dejas `VARCHAR` sin largo, el script asigna `255` por default, lo que puede generar migraciones más pesadas de lo necesario o reglas de validación incorrectas.
+Si dejas `VARCHAR` sin largo, el script asigna `255` por default y la regla de validación quedará `max:255` aunque el campo sea corto.
 
 **Largos recomendados según el tipo de dato:**
 
@@ -132,11 +340,10 @@ Si dejas `VARCHAR` sin largo, el script asigna `255` por default, lo que puede g
 | Código postal | `10` |
 | Título | `200` |
 | Descripción corta | `255` |
-| Contraseña (hash) | `255` |
+| Contraseña (hash bcrypt) | `255` |
 | UUID | `36` |
 | Token | `64` o `255` |
 | URL | `500` |
-| Especialidad, cargo | `150` |
 
 ---
 
@@ -150,11 +357,8 @@ Para campos de tipo `DECIMAL` (precios, montos, coordenadas) debes definir:
 ```
 DECIMAL(10, 2) → hasta 99,999,999.99  ← precios normales
 DECIMAL(8, 2)  → hasta 999,999.99     ← precios menores
-DECIMAL(5, 2)  → hasta 999.99         ← porcentajes
 DECIMAL(10, 6) → hasta 9999.999999    ← coordenadas GPS
 ```
-
-**En Workbench:** columna `Datatype` escribe `DECIMAL(10,2)` directamente.
 
 Si no defines precisión/escala, el script usa `DECIMAL(8,2)` por default.
 
@@ -164,10 +368,8 @@ Si no defines precisión/escala, el script usa `DECIMAL(8,2)` por default.
 
 En Workbench la columna `NN` (Not Null) de la pestaña Columns determina si el campo es obligatorio:
 
-- ✅ **Marcado (NN)** → campo obligatorio → `required` en validación → sin `->nullable()` en migración
-- ☐ **Desmarcado** → campo opcional → `nullable` en validación → `->nullable()` en migración
-
-Marca como `NN` solo los campos que realmente son requeridos en tu negocio.
+- ✅ **Marcado (NN)** → campo obligatorio → `required` en Store / `sometimes|required` en Update → sin `->nullable()` en migración
+- ☐ **Desmarcado** → campo opcional → `nullable` en ambos requests → `->nullable()` en migración
 
 ---
 
@@ -175,18 +377,15 @@ Marca como `NN` solo los campos que realmente son requeridos en tu negocio.
 
 Para que las relaciones entre tablas se generen correctamente:
 
-1. La columna FK debe ser del **mismo tipo y tamaño** que el PK al que apunta
-   - Si `usuarios.id` es `BIGINT`, entonces `pedidos.usuario_id` también debe ser `BIGINT`
+1. La columna FK debe ser del **mismo tipo** que el PK al que apunta
 2. Dibuja la relación en el diagrama (línea entre tablas) — no solo pongas la columna
-3. Nombra las FK con el patrón `tabla_referenciada_id` para que el script las detecte automáticamente
-   - ✅ `medico_id`, `cliente_id`, `servicio_id`
-   - ❌ `id_medico`, `medID`, `fk1`
+3. Nombra las FK con el patrón `tabla_referenciada_id`
+   - ✅ `roles_id`, `estatus_id`, `tipoResiduo_id`
+   - ❌ `id_rol`, `rolID`, `fk1`
 
 ---
 
 ### 6. Columnas especiales reconocidas automáticamente
-
-El script detecta y maneja de forma especial:
 
 | Columna | Comportamiento |
 |---|---|
@@ -194,48 +393,13 @@ El script detecta y maneja de forma especial:
 | `created_at`, `updated_at` | Se omiten — Laravel los maneja con `$table->timestamps()` |
 | `deleted_at` | Activa `SoftDeletes` en el modelo y `$table->softDeletes()` |
 | Columna terminada en `_id` | Se trata como FK automáticamente |
-| Columna `email` o que contenga "email" | Se agrega `->unique()` en la migración |
-
----
-
-### 7. Ejemplo de modelo bien definido
-
-```
-┌─────────────────────────────────┐
-│ medicos                         │
-├──────────────┬──────────┬───────┤
-│ id           │ BIGINT   │ AI NN │
-│ nombre       │ VARCHAR  │ 100 NN│
-│ apellido_pat │ VARCHAR  │ 100 NN│
-│ apellido_mat │ VARCHAR  │ 100   │
-│ especialidad │ VARCHAR  │ 150 NN│
-│ email        │ VARCHAR  │ 150 NN│
-│ telefono     │ VARCHAR  │ 20    │
-│ created_at   │ DATETIME │       │
-│ updated_at   │ DATETIME │       │
-└──────────────┴──────────┴───────┘
-
-┌──────────────────────────────────────┐
-│ citas                                │
-├───────────────┬──────────┬───────────┤
-│ id            │ BIGINT   │ AI NN     │
-│ medico_id     │ BIGINT   │ NN (FK→medicos.id) │
-│ cliente_id    │ BIGINT   │ NN (FK→clientes.id)│
-│ fecha_cita    │ DATE     │ NN        │
-│ hora_inicio   │ TIME     │ NN        │
-│ hora_fin      │ TIME     │ NN        │
-│ motivo        │ VARCHAR  │ 255       │
-│ costo         │ DECIMAL  │ (10,2) NN │
-│ created_at    │ DATETIME │           │
-│ updated_at    │ DATETIME │           │
-└───────────────┴──────────┴───────────┘
-```
+| Columna con "email" en el nombre | Agrega `->unique()` en migración y `unique:tabla,campo` en StoreRequest |
 
 ---
 
 ## 🌱 Seeders generados
 
-Cada tabla (excepto `users`, `rol`, `estatus`) recibe un seeder con **10 registros de prueba** usando Faker en español (`es_MX`). El generador detecta el tipo de dato esperado por el nombre de la columna:
+Cada tabla (excepto `users`, `roles`, `estatus`) recibe un seeder con **10 registros de prueba** usando Faker en español (`es_MX`). El generador detecta el tipo de dato esperado por el nombre de la columna:
 
 | Nombre de columna contiene... | Dato generado |
 |---|---|
@@ -243,39 +407,41 @@ Cada tabla (excepto `users`, `rol`, `estatus`) recibe un seeder con **10 registr
 | `apellido`, `apellido_paterno`, `apellido_materno` | Apellido real |
 | `email`, `correo` | Email único válido |
 | `telefono`, `celular` | Número telefónico |
-| `especialidad`, `cargo`, `puesto` | Título de trabajo real |
-| `precio`, `costo`, `monto`, `total` | Número decimal (10.00 – 9999.99) |
-| `fecha_*`, `*_date` | Fecha en formato `Y-m-d` |
-| `hora_*`, `*_time` | Hora en formato `H:i:s` |
-| `direccion`, `domicilio` | Dirección de calle |
-| `descripcion`, `detalle`, `notas` | Oración coherente |
-| Columna FK (`*_id`) | ID aleatorio de la tabla referenciada |
-| `VARCHAR` sin coincidencia | Palabras reales (1–3 según largo) |
-
-El `DatabaseSeeder.php` llama a todos los seeders en el orden topológico correcto, garantizando que las tablas padre existan antes de insertar datos en las tablas hijo.
+| `cargo`, `puesto`, `especialidad` | Título de trabajo real |
+| `precio`, `costo`, `monto`, `total` | Decimal (10.00 – 9999.99) |
+| `fecha_*` | Fecha `Y-m-d` contextual (nacimiento, inicio, fin, etc.) |
+| `hora_*` | Hora `H:i:s` |
+| `foto`, `imagen` | URL de imagen (640x480) |
+| `descripcion`, `comentario`, `nota` | Oración coherente |
+| `password`, `contrasena` | Hash bcrypt |
+| Columna FK (`*_id`) | ID aleatorio de la tabla referenciada con `pluck('id')` |
 
 ---
 
 ## 🐛 Errores comunes y soluciones
 
+### Las migraciones fallan con "Table already exists" en users
+**Causa:** La migración generada intenta crear `users` que ya existe en Laravel 11.
+**Solución:** El generador ya maneja esto — genera `add_columns_to_users_table` en lugar de `create_users_table`. Si tienes una versión anterior del generador, actualiza a la versión actual.
+
 ### Las migraciones fallan con "Column not found" o "Unknown column"
 **Causa:** Una FK apunta a una tabla que aún no existe.
-**Solución:** Verifica que las relaciones estén bien dibujadas en Workbench. El script ordena las migraciones automáticamente, pero necesita que las foreign keys estén definidas en el diagrama (no solo las columnas `_id`).
+**Solución:** Verifica que las relaciones estén bien dibujadas en Workbench. El script ordena las migraciones automáticamente por dependencias, pero necesita que las foreign keys estén definidas en el diagrama, no solo las columnas `_id`.
 
 ### Los seeders fallan con "SQLSTATE: foreign key constraint fails"
 **Causa:** Se intenta insertar un registro con un `_id` que no existe en la tabla padre.
-**Solución:** Corre los seeders en orden: primero las tablas sin dependencias. El `DatabaseSeeder.php` generado ya maneja esto, pero si corres seeders manualmente asegúrate del orden.
+**Solución:** Corre los seeders en orden. El `DatabaseSeeder.php` generado ya maneja esto. Si ejecutas seeders manualmente asegúrate del orden de dependencias.
 
 ### Los seeders fallan con "Class not found"
 **Causa:** El seeder fue copiado pero Composer no lo conoce.
-**Solución:** Ejecuta dentro del contenedor:
+**Solución:**
 ```bash
 docker exec <container_app> composer dump-autoload
 ```
 
-### Los tipos de columna salen como `string` cuando deberían ser `integer` o `decimal`
-**Causa:** En Workbench la columna tiene tipo `VARCHAR` en lugar del tipo correcto.
-**Solución:** Corrige el tipo en Workbench y regenera. Revisa la sección [Asigna el tipo correcto](#1-asigna-el-tipo-correcto-a-cada-columna).
+### Error de validación en API: "The X field is required"
+**Causa:** Estás enviando un PATCH/PUT sin todos los campos y el StoreRequest tiene `required`.
+**Solución:** Para actualizaciones parciales usa el endpoint `PATCH` — el `UpdateXxxRequest` generado usa `sometimes|required` que permite enviar solo los campos que cambian.
 
 ### Re-ejecutar solo los seeders sin borrar las tablas
 ```bash
@@ -306,35 +472,35 @@ docker compose -p <proyecto> restart
 
 # Ver estado de los contenedores
 docker compose -p <proyecto> ps
+
+# Limpiar caché de Laravel
+docker exec <container_app> php artisan cache:clear
+docker exec <container_app> php artisan config:clear
+docker exec <container_app> php artisan route:clear
+
+# Ver rutas registradas
+docker exec <container_app> php artisan route:list
+
+# Crear token Sanctum manualmente (desde tinker)
+docker exec <container_app> php artisan tinker
+# >>> $user = App\Models\User::first(); $user->createToken('test')->plainTextToken;
 ```
 
 ---
 
-## 📁 Estructura generada
+## 📖 Resumen de cambios respecto a versión anterior
 
-```
-<proyecto>/
-├── app/
-│   ├── Http/
-│   │   └── Controllers/
-│   │       └── Api/
-│   │           ├── ClienteController.php   ← CRUD completo
-│   │           ├── MedicoController.php
-│   │           └── ...
-│   └── Models/
-│       ├── Cliente.php                     ← con relaciones
-│       ├── Medico.php
-│       └── ...
-├── database/
-│   ├── migrations/
-│   │   ├── ..._create_medicos_table.php    ← ordenadas por FK
-│   │   ├── ..._create_clientes_table.php
-│   │   └── ...
-│   └── seeders/
-│       ├── DatabaseSeeder.php              ← orden correcto de FK
-│       ├── MedicoSeeder.php                ← 10 registros Faker
-│       ├── ClienteSeeder.php
-│       └── ...
-└── routes/
-    └── api.php                             ← apiResource por tabla
-```
+| Área | Antes | Ahora |
+|---|---|---|
+| Laravel | 10 | **11** |
+| Autenticación | JWT (tymon/jwt-auth) | **Sanctum** (oficial) |
+| Validación en controladores | `$request->validate([...])` inline | **FormRequests** separados |
+| Archivos por tabla | 4 (migración, modelo, controlador, seeder) | **5** (+ StoreRequest + UpdateRequest) |
+| Migración de `users` | `create_users_table` (conflicto) | **`add_columns_to_users_table`** |
+| Orden de migraciones | Timestamp del momento de ejecución (posibles colisiones) | **Timestamps incrementales +1s** |
+| Contenedores | app + nginx + mysql + phpmyadmin | **+ Redis** |
+| Redis | No configurado | **Cache + sesiones + colas** |
+| Nombres de contenedores | Fijos (`backend_api_*`) | **`{proyecto}_*`** (multi-proyecto) |
+| Puerto MySQL | Preguntado al usuario | **3306 por default** |
+| `sometimes\|required` en Update | ❌ No | ✅ Sí (PATCH-friendly) |
+| `unique` en email | Solo migración | **Migración + StoreRequest** |

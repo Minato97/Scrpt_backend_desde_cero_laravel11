@@ -10,7 +10,7 @@ import os
 import sys
 from typing import Dict, List, Tuple
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 class WorkbenchParser:
@@ -225,37 +225,51 @@ class LaravelGenerator:
     # Tablas excluidas de generación de seeders
     SEEDER_EXCLUDED_TABLES = {'users', 'rol', 'estatus', 'roles', 'status'}
 
+    # Tablas cuya migración NO se genera (ya existe en Laravel base)
+    MIGRATION_SKIP_TABLES = {'users'}
+
     def __init__(self, tables: List[Dict], relationships: List[Dict], output_dir: str):
         self.tables = tables
         self.relationships = relationships
         self.output_dir = output_dir
         self.migration_counter = 1
+        # Base timestamp: se incrementa en 1 segundo por migración para garantizar orden
+        self._migration_base_ts = datetime.now()
 
     def _sort_tables_by_dependencies(self):
         """
-        Ordena las tablas según dependencias de foreign keys.
-        Tablas sin dependencias primero.
+        Ordena las tablas según dependencias de foreign keys usando
+        DFS topológico. Tablas sin dependencias van primero.
+        Las tablas de las que depende 'users' (roles, estatus) siempre
+        quedan antes que 'users', que a su vez queda antes que las tablas
+        que referencian a 'users' (ej: reportes).
         """
+        # Construir mapa de dependencias: tabla -> {tablas que necesita antes}
         dependency_map = {table['name']: set() for table in self.tables}
 
         for rel in self.relationships:
             source = rel['source_table']
             target = rel['target_table']
-
-            if source and target:
+            if source and target and source in dependency_map:
                 dependency_map[source].add(target)
 
         sorted_tables = []
         visited = set()
+        in_progress = set()  # detectar ciclos
 
         def visit(table_name):
             if table_name in visited:
                 return
-            visited.add(table_name)
+            if table_name in in_progress:
+                return  # ciclo, ignorar
+            in_progress.add(table_name)
 
-            for dep in dependency_map[table_name]:
+            # Visitar dependencias primero
+            for dep in dependency_map.get(table_name, set()):
                 visit(dep)
 
+            in_progress.discard(table_name)
+            visited.add(table_name)
             sorted_tables.append(table_name)
 
         for table in dependency_map:
@@ -266,6 +280,7 @@ class LaravelGenerator:
             for table in self.tables:
                 if table['name'] == name:
                     ordered.append(table)
+                    break
 
         self.tables = ordered
 
@@ -277,13 +292,19 @@ class LaravelGenerator:
         for table in self.tables:
             print(f"Generando archivos para tabla: {table['name']}")
 
-            self.generate_migration(table)
+            if table['name'].lower() in self.MIGRATION_SKIP_TABLES:
+                # Para users: genera migración que AGREGA columnas extra a la tabla existente
+                self.generate_migration_add_columns(table)
+                print(f"  ⚠️  Migración 'create' omitida para '{table['name']}' — generada migración add_columns")
+            else:
+                self.generate_migration(table)
 
             if table['name'].lower() != 'users':
                 self.generate_model(table)
             else:
                 print("  ⚠️  Modelo omitido para tabla 'users'")
 
+            self.generate_requests(table)
             self.generate_controller(table)
 
             # Generar seeder solo para tablas no excluidas
@@ -300,10 +321,11 @@ class LaravelGenerator:
         print("1. Copia las migraciones a database/migrations/")
         print("2. Copia los modelos a app/Models/")
         print("3. Copia los controladores a app/Http/Controllers/Api/")
-        print("4. Copia los seeders a database/seeders/")
-        print("5. Reemplaza database/seeders/DatabaseSeeder.php con el generado")
-        print("6. Agrega las rutas de api.php a tu proyecto")
-        print("7. Ejecuta: php artisan migrate --seed")
+        print("4. Copia los requests a app/Http/Requests/")
+        print("5. Copia los seeders a database/seeders/")
+        print("6. Reemplaza database/seeders/DatabaseSeeder.php con el generado")
+        print("7. Agrega las rutas de api.php a tu proyecto")
+        print("8. Ejecuta: php artisan migrate --seed")
 
     def _create_directories(self):
         """Crea estructura limpia de directorios (borra contenido previo)"""
@@ -311,6 +333,7 @@ class LaravelGenerator:
             f"{self.output_dir}/migrations",
             f"{self.output_dir}/models",
             f"{self.output_dir}/controllers",
+            f"{self.output_dir}/requests",
             f"{self.output_dir}/routes",
             f"{self.output_dir}/seeders",
         ]
@@ -325,10 +348,9 @@ class LaravelGenerator:
         table_name = table['name']
         class_name = self._to_studly_case(f"create_{table_name}_table")
 
-        timestamp = datetime.now().strftime('%Y_%m_%d_%H%M%S')
-        timestamp = f"{timestamp}_{self.migration_counter:02d}"
-        migration_number = str(self.migration_counter).zfill(2)
-        filename = f"{timestamp}_{migration_number}_create_{table_name}_table.php"
+        ts = self._migration_base_ts + timedelta(seconds=self.migration_counter)
+        timestamp = ts.strftime('%Y_%m_%d_%H%M%S')
+        filename = f"{timestamp}_create_{table_name}_table.php"
 
         content = self._generate_migration_content(table, class_name)
 
@@ -337,6 +359,108 @@ class LaravelGenerator:
             f.write(content)
 
         self.migration_counter += 1
+
+    def generate_migration_add_columns(self, table: Dict):
+        """
+        Para tablas que ya existen en Laravel (ej: users),
+        genera una migración que SOLO agrega las columnas que no trae
+        la migración base de Laravel, y las FKs correspondientes.
+        """
+        table_name = table['name']
+
+        # Columnas que ya trae la migración base de Laravel para 'users'
+        LARAVEL_DEFAULT_COLUMNS = {
+            'id', 'nombres', 'email', 'email_verified_at',
+            'password', 'remember_token', 'created_at', 'updated_at'
+        }
+
+        # Columnas extra del Workbench que NO están en la migración base
+        extra_columns = []
+        for col in table['columns']:
+            if col['name'].lower() not in LARAVEL_DEFAULT_COLUMNS \
+                    and not self._is_foreign_key_column(col['name'], table_name):
+                line = self._column_to_migration(col, table_name)
+                if line:
+                    extra_columns.append(f"            {line}")
+
+        # FKs de la tabla users
+        fk_lines = []
+        for rel in self.relationships:
+            if rel['source_table'] == table_name:
+                fk_line = self._relationship_to_migration(rel)
+                if fk_line:
+                    fk_lines.append(f"            {fk_line}")
+
+        # Si no hay nada que agregar, no generamos la migración
+        if not extra_columns and not fk_lines:
+            print(f"  ⚠️  Sin columnas extra para '{table_name}', migración add_columns omitida")
+            self.migration_counter += 1
+            return
+
+        columns_str = "\n".join(extra_columns)
+        fk_str = ("\n" + "\n".join(fk_lines)) if fk_lines else ""
+
+        # Construir el down() — elimina en orden inverso
+        down_fk = []
+        for rel in self.relationships:
+            if rel['source_table'] == table_name and rel['source_columns']:
+                col = rel['source_columns'][0]
+                down_fk.append(f"            $table->dropForeign(['{col}']);")
+        down_cols = [f"            $table->dropColumn('{c['name']}');"
+                     for c in table['columns']
+                     if c['name'].lower() not in LARAVEL_DEFAULT_COLUMNS
+                     and not self._is_foreign_key_column(c['name'], table_name)
+                     and c['name'] not in ['created_at', 'updated_at', 'deleted_at']]
+        for rel in self.relationships:
+            if rel['source_table'] == table_name and rel['source_columns']:
+                col = rel['source_columns'][0]
+                down_cols.insert(0, f"            $table->dropColumn('{col}');")
+
+        down_str = "\n".join(down_fk + down_cols)
+
+        ts = self._migration_base_ts + timedelta(seconds=self.migration_counter)
+        timestamp = ts.strftime('%Y_%m_%d_%H%M%S')
+        filename = f"{timestamp}_add_columns_to_{table_name}_table.php"
+
+        content = f"""<?php
+
+use Illuminate\\Database\\Migrations\\Migration;
+use Illuminate\\Database\\Schema\\Blueprint;
+use Illuminate\\Support\\Facades\\Schema;
+
+return new class extends Migration
+{{
+    /**
+     * Run the migrations.
+     * Agrega columnas del Workbench que no trae la migración base de Laravel.
+     * IMPORTANTE: debe ejecutarse DESPUÉS de las migraciones de roles y estatus.
+     */
+    public function up(): void
+    {{
+        Schema::table('{table_name}', function (Blueprint $table) {{
+{columns_str}{fk_str}
+        }});
+    }}
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {{
+        Schema::table('{table_name}', function (Blueprint $table) {{
+{down_str}
+        }});
+    }}
+}};
+"""
+        filepath = f"{self.output_dir}/migrations/{filename}"
+        with open(filepath, 'w', encoding='utf-8') as f:
+            f.write(content)
+
+        self.migration_counter += 1
+        print(f"  ✓ Migración add_columns generada: {filename}")
+
+
 
     def _generate_migration_content(self, table: Dict, class_name: str) -> str:
         """Genera el contenido de la migración"""
@@ -647,6 +771,67 @@ class {model_name} extends Model
 
         return "".join(relationships)
 
+    def generate_requests(self, table: Dict):
+        """Genera StoreRequest y UpdateRequest para una tabla"""
+        table_name = table['name']
+        model_name = self._to_studly_case(self._singular(table_name))
+
+        store_content = self._generate_request_content(table, model_name, 'Store')
+        update_content = self._generate_request_content(table, model_name, 'Update')
+
+        store_path = f"{self.output_dir}/requests/Store{model_name}Request.php"
+        update_path = f"{self.output_dir}/requests/Update{model_name}Request.php"
+
+        with open(store_path, 'w', encoding='utf-8') as f:
+            f.write(store_content)
+        with open(update_path, 'w', encoding='utf-8') as f:
+            f.write(update_content)
+
+        print(f"  ✓ Requests generados: Store{model_name}Request.php / Update{model_name}Request.php")
+
+    def _generate_request_content(self, table: Dict, model_name: str, action: str) -> str:
+        """Genera el contenido de un FormRequest (Store o Update)"""
+        class_name = f"{action}{model_name}Request"
+        rules_str = self._generate_validation_rules(table, is_update=(action == 'Update'))
+
+        return f"""<?php
+
+namespace App\\Http\\Requests;
+
+use Illuminate\\Foundation\\Http\\FormRequest;
+
+class {class_name} extends FormRequest
+{{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {{
+        return true;
+    }}
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, \\Illuminate\\Contracts\\Validation\\ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {{
+        return [
+{rules_str}
+        ];
+    }}
+
+    /**
+     * Get custom messages for validator errors.
+     */
+    public function messages(): array
+    {{
+        return [];
+    }}
+}}
+"""
+
     def generate_controller(self, table: Dict):
         """Genera el controlador API"""
         table_name = table['name']
@@ -660,11 +845,13 @@ class {model_name} extends Model
             f.write(content)
 
     def _generate_controller_content(self, table: Dict, model_name: str, controller_name: str) -> str:
-        """Genera el contenido del controlador"""
-        validation_rules = self._generate_validation_rules(table)
+        """Genera el contenido del controlador usando FormRequests"""
         var_name = self._to_camel_case(model_name)
         with_relations = self._get_with_relations(table['name'])
         load_relations = self._get_load_relations_string(table['name'])
+
+        store_request = f"Store{model_name}Request"
+        update_request = f"Update{model_name}Request"
 
         return f"""<?php
 
@@ -672,7 +859,8 @@ namespace App\\Http\\Controllers\\Api;
 
 use App\\Http\\Controllers\\Controller;
 use App\\Models\\{model_name};
-use Illuminate\\Http\\Request;
+use App\\Http\\Requests\\{store_request};
+use App\\Http\\Requests\\{update_request};
 use Illuminate\\Http\\JsonResponse;
 
 class {controller_name} extends Controller
@@ -693,13 +881,9 @@ class {controller_name} extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request): JsonResponse
+    public function store({store_request} $request): JsonResponse
     {{
-        $validated = $request->validate([
-{validation_rules}
-        ]);
-
-        ${var_name} = {model_name}::create($validated);
+        ${var_name} = {model_name}::create($request->validated());
 
         // Cargar relaciones
         {load_relations}
@@ -728,13 +912,9 @@ class {controller_name} extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, {model_name} ${var_name}): JsonResponse
+    public function update({update_request} $request, {model_name} ${var_name}): JsonResponse
     {{
-        $validated = $request->validate([
-{validation_rules}
-        ]);
-
-        ${var_name}->update($validated);
+        ${var_name}->update($request->validated());
 
         // Recargar relaciones
         {load_relations}
@@ -788,8 +968,11 @@ class {controller_name} extends Controller
             return f"${var_name}->load([{', '.join(relations)}]);"
         return "// No hay relaciones para cargar"
 
-    def _generate_validation_rules(self, table: Dict) -> str:
-        """Genera reglas de validación para el controlador"""
+    def _generate_validation_rules(self, table: Dict, is_update: bool = False) -> str:
+        """Genera reglas de validación para FormRequests.
+        En Store: required / nullable según el campo.
+        En Update: required → sometimes|required / nullable → nullable (PATCH-friendly).
+        """
         rules = []
 
         for col in table['columns']:
@@ -799,7 +982,11 @@ class {controller_name} extends Controller
             rule_parts = []
 
             if col['not_null']:
-                rule_parts.append('required')
+                if is_update:
+                    rule_parts.append('sometimes')
+                    rule_parts.append('required')
+                else:
+                    rule_parts.append('required')
             else:
                 rule_parts.append('nullable')
 
@@ -820,6 +1007,11 @@ class {controller_name} extends Controller
                 rule_parts.append('boolean')
             elif col_type == 'json':
                 rule_parts.append('array')
+
+            # Agregar unique para email en Store, ignorar en Update
+            col_name_lower = col['name'].lower()
+            if 'email' in col_name_lower and not is_update:
+                rule_parts.append(f'unique:{table["name"]},{col["name"]}')
 
             is_foreign_key = False
             for rel in self.relationships:
