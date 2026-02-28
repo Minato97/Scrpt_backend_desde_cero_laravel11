@@ -1,0 +1,400 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="40c7610a-781a-40ab-bf24-a040683b850e" name="Changes" comment="version 3 con seeders 10 por tabla y readme">
+      <change beforePath="$PROJECT_DIR$/consultorio/.editorconfig" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/.env.example" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/.gitattributes" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/README.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Controllers/Api/AuthController.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Controllers/Api/CitaController.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Controllers/Api/ClienteController.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Controllers/Api/EstatusController.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Controllers/Api/HorarioController.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Controllers/Api/MedicoController.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Controllers/Api/MedicosHorarioController.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Controllers/Api/RolController.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Controllers/Api/ServicioController.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Controllers/Api/ServiciosCitaController.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Controllers/Api/UserController.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Controllers/Controller.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/StoreCitaRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/StoreClienteRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/StoreEstatusRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/StoreHorarioRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/StoreMedicoRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/StoreMedicosHorarioRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/StoreRolRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/StoreServicioRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/StoreServiciosCitaRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/StoreUserRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/UpdateCitaRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/UpdateClienteRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/UpdateEstatusRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/UpdateHorarioRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/UpdateMedicoRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/UpdateMedicosHorarioRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/UpdateRolRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/UpdateServicioRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/UpdateServiciosCitaRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Requests/UpdateUserRequest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Http/Resources/UserResource.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Models/Cita.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Models/Cliente.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Models/Estatus.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Models/Horario.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Models/Medico.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Models/MedicosHorario.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Models/Rol.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Models/Servicio.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Models/ServiciosCita.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Models/User.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/app/Providers/AppServiceProvider.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/artisan" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/bootstrap/app.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/bootstrap/cache/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/bootstrap/providers.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/composer.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/composer.lock" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/config/app.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/config/auth.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/config/cache.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/config/database.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/config/filesystems.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/config/logging.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/config/mail.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/config/queue.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/config/sanctum.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/config/services.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/config/session.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/factories/UserFactory.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/migrations/0001_01_01_000000_create_users_table.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/migrations/0001_01_01_000001_create_cache_table.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/migrations/0001_01_01_000002_create_jobs_table.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/migrations/2026_02_28_173958_create_clientes_table.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/migrations/2026_02_28_173959_create_servicios_table.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/migrations/2026_02_28_174000_create_estatus_table.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/migrations/2026_02_28_174001_create_medicos_table.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/migrations/2026_02_28_174002_create_citas_table.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/migrations/2026_02_28_174003_create_servicios_citas_table.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/migrations/2026_02_28_174004_create_horarios_table.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/migrations/2026_02_28_174005_create_medicos_horarios_table.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/migrations/2026_02_28_174006_create_roles_table.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/migrations/2026_02_28_174007_add_columns_to_users_table.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/migrations/2026_02_28_182054_create_personal_access_tokens_table.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/seeders/CitaSeeder.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/seeders/ClienteSeeder.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/seeders/DatabaseSeeder.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/seeders/EstatusSeeder.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/seeders/HorarioSeeder.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/seeders/MedicoSeeder.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/seeders/MedicosHorarioSeeder.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/seeders/RolSeeder.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/seeders/ServicioSeeder.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/seeders/ServiciosCitaSeeder.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/database/seeders/UserSeeder.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/docker-compose.yml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/docker/nginx/deafult.conf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/docker/php/Dockerfile" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/package.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/phpunit.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/public/.htaccess" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/public/favicon.ico" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/public/index.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/public/robots.txt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/resources/css/app.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/resources/js/app.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/resources/js/bootstrap.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/resources/views/welcome.blade.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/routes/api.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/routes/console.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/routes/web.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/setup.sh" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/storage/app/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/storage/app/public/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/storage/framework/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/storage/framework/cache/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/storage/framework/cache/data/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/storage/framework/sessions/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/storage/framework/testing/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/storage/framework/views/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/storage/logs/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/tests/Feature/ExampleTest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/tests/TestCase.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/tests/Unit/ExampleTest.php" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/consultorio/vite.config.js" beforeDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="ChangesViewManager" show_ignored="true" />
+  <component name="ComposerSettings" synchronizationState="SYNCHRONIZE">
+    <pharConfigPath>$PROJECT_DIR$/consultorio/composer.json</pharConfigPath>
+    <execution />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;Minato97&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/Minato97/Scrpt_backend_desde_cero_laravel11.git",
+    "accountId": "1e206086-3c6a-4180-869d-ecfbc3961c63"
+  }
+}]]></component>
+  <component name="PhpWorkspaceProjectConfiguration" interpreter_name="PHP">
+    <include_path>
+      <path value="$PROJECT_DIR$/consultorio/vendor/composer" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/lcobucci/clock" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/lcobucci/jwt" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/tymon/jwt-auth" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/psr/simple-cache" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/myclabs/deep-copy" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/psr/log" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/psr/http-message" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/psr/event-dispatcher" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/psr/container" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/psr/http-client" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/psr/clock" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/dflydev/dot-access-data" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/psr/http-factory" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/egulias/email-validator" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/nesbot/carbon" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/fakerphp/faker" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/phar-io/version" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/phar-io/manifest" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/tijsverkoyen/css-to-inline-styles" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/league/flysystem" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/league/flysystem-local" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/league/commonmark" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/league/mime-type-detection" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/dragonmantank/cron-expression" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/league/config" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/carbonphp/carbon-doctrine-types" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/guzzlehttp/promises" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/guzzlehttp/psr7" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/guzzlehttp/guzzle" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/guzzlehttp/uri-template" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/graham-campbell/result-type" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/finder" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/routing" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/psy/psysh" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/deprecation-contracts" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/polyfill-mbstring" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/fruitcake/php-cors" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/mime" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/polyfill-ctype" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/polyfill-php80" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/mailer" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/css-selector" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/phpoption/phpoption" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/polyfill-intl-normalizer" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/polyfill-php83" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/polyfill-intl-grapheme" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/http-foundation" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/brick/math" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/uid" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/filp/whoops" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/event-dispatcher" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/var-dumper" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/polyfill-intl-idn" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/console" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/ralouphie/getallheaders" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/error-handler" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/event-dispatcher-contracts" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/spatie/error-solutions" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/process" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/code-unit" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/spatie/laravel-ignition" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/polyfill-uuid" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/exporter" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/spatie/flare-client-php" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/yaml" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/object-enumerator" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/spatie/ignition" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/translation" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/comparator" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/service-contracts" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/diff" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/spatie/backtrace" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/string" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/lines-of-code" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/http-kernel" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/symfony/translation-contracts" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/type" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/laravel/serializable-closure" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/code-unit-reverse-lookup" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/laravel/pint" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/object-reflector" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/laravel/sanctum" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/hamcrest/hamcrest-php" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/environment" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/laravel/tinker" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/global-state" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/laravel/sail" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/monolog/monolog" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/complexity" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/laravel/framework" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/recursion-context" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/cli-parser" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/laravel/prompts" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/sebastian/version" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/nette/schema" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/nette/utils" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/phpunit/phpunit" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/phpunit/php-timer" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/phpunit/php-invoker" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/phpunit/php-text-template" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/phpunit/php-code-coverage" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/phpunit/php-file-iterator" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/voku/portable-ascii" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/theseer/tokenizer" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/ramsey/uuid" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/nikic/php-parser" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/ramsey/collection" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/nunomaduro/termwind" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/nunomaduro/collision" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/doctrine/inflector" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/doctrine/lexer" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/mockery/mockery" />
+      <path value="$PROJECT_DIR$/consultorio/vendor/vlucas/phpdotenv" />
+    </include_path>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 1
+}</component>
+  <component name="ProjectId" id="3A91FYbXR8P3h9lwj1Cqb1jixvK" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "Python.backend_setup.executor": "Run",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
+    "git-widget-placeholder": "main",
+    "junie.onboarding.icon.badge.shown": "true",
+    "last_opened_file_path": "C:/Users/Nacho Andrade/Desktop/Script backend desde cero_laravel 11",
+    "to.speed.mode.migration.done": "true",
+    "vue.rearranger.settings.migration": "true"
+  }
+}]]></component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\Nacho Andrade\Desktop\Script backend desde cero_laravel 11" />
+      <recent name="C:\Users\Nacho Andrade\Desktop\Script backend desde cero" />
+    </key>
+  </component>
+  <component name="RunManager" selected="Python.backend_setup">
+    <configuration name="Main" type="PHPUnitRunConfigurationType" factoryName="PHPUnit">
+      <TestRunner configuration_file="$PROJECT_DIR$/consultorio/phpunit.xml" scope="XML" use_alternative_configuration_file="true" />
+      <method v="2" />
+    </configuration>
+    <configuration name="backend_setup" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="Script backend desde cero" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/backend_setup.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Python.backend_setup" />
+      </list>
+    </recent_temporary>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-python-sdk-164cda30dcd9-0af03a5fa574-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-252.26830.99" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="40c7610a-781a-40ab-bf24-a040683b850e" name="Changes" comment="" />
+      <created>1771989868402</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1771989868402</updated>
+      <workItem from="1772046417161" duration="137000" />
+    </task>
+    <task id="LOCAL-00001" summary="primera version sin seeder ni readme">
+      <option name="closed" value="true" />
+      <created>1772055354711</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1772055354711</updated>
+    </task>
+    <task id="LOCAL-00002" summary="segunda version con seeder pero sin errores al ejecutar migraciones y sin readme">
+      <option name="closed" value="true" />
+      <created>1772061686655</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1772061686655</updated>
+    </task>
+    <task id="LOCAL-00003" summary="version 3 con seeders 10 por tabla y readme">
+      <option name="closed" value="true" />
+      <created>1772062576779</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1772062576779</updated>
+    </task>
+    <option name="localTasksCounter" value="4" />
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="primera version sin seeder ni readme" />
+    <MESSAGE value="segunda version con seeder pero sin errores al ejecutar migraciones y sin readme" />
+    <MESSAGE value="version 3 con seeders 10 por tabla y readme" />
+    <option name="LAST_COMMIT_MESSAGE" value="version 3 con seeders 10 por tabla y readme" />
+  </component>
+</project>
