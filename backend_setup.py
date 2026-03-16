@@ -419,6 +419,18 @@ def generate_backend_from_workbench(config, project_path, app_container):
             shutil.copy2(src_file, dst_file)
         print_success(f"✓ Requests copiados ({len(os.listdir(requests_src))} archivos)")
 
+    # ── Services ──────────────────────────────────────────────────────────────
+    services_src = os.path.join(temp_output, "services")
+    services_dst = "app/Services"
+
+    if os.path.exists(services_src):
+        os.makedirs(services_dst, exist_ok=True)
+        for file in os.listdir(services_src):
+            src_file = os.path.join(services_src, file)
+            dst_file = os.path.join(services_dst, file)
+            shutil.copy2(src_file, dst_file)
+        print_success(f"✓ Services copiados ({len(os.listdir(services_src))} archivos)")
+
     # ── Seeders ───────────────────────────────────────────────────────────────
     seeders_src = os.path.join(temp_output, "seeders")
     seeders_dst = "database/seeders"
@@ -592,7 +604,8 @@ def print_final_summary(config, backend_generated):
         print(f"\n{Colors.BOLD}✨ Tu backend está listo con:{Colors.END}")
         print(f"  ✅ Migraciones ejecutadas")
         print(f"  ✅ Modelos con relaciones")
-        print(f"  ✅ Controladores API con CRUD")
+        print(f"  ✅ Services con lógica de negocio")
+        print(f"  ✅ Controladores API con CRUD (inyectan Service)")
         print(f"  ✅ FormRequests (Store/Update) por cada recurso")
         print(f"  ✅ Rutas configuradas")
         print(f"  ✅ Seeders con datos de prueba (10 registros por tabla)")

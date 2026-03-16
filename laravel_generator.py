@@ -305,6 +305,7 @@ class LaravelGenerator:
                 print("  ⚠️  Modelo omitido para tabla 'users'")
 
             self.generate_requests(table)
+            self.generate_service(table)
             self.generate_controller(table)
 
             # Generar seeder solo para tablas no excluidas
@@ -320,12 +321,13 @@ class LaravelGenerator:
         print("\nPróximos pasos:")
         print("1. Copia las migraciones a database/migrations/")
         print("2. Copia los modelos a app/Models/")
-        print("3. Copia los controladores a app/Http/Controllers/Api/")
-        print("4. Copia los requests a app/Http/Requests/")
-        print("5. Copia los seeders a database/seeders/")
-        print("6. Reemplaza database/seeders/DatabaseSeeder.php con el generado")
-        print("7. Agrega las rutas de api.php a tu proyecto")
-        print("8. Ejecuta: php artisan migrate --seed")
+        print("3. Copia los servicios a app/Services/")
+        print("4. Copia los controladores a app/Http/Controllers/Api/")
+        print("5. Copia los requests a app/Http/Requests/")
+        print("6. Copia los seeders a database/seeders/")
+        print("7. Reemplaza database/seeders/DatabaseSeeder.php con el generado")
+        print("8. Agrega las rutas de api.php a tu proyecto")
+        print("9. Ejecuta: php artisan migrate --seed")
 
     def _create_directories(self):
         """Crea estructura limpia de directorios (borra contenido previo)"""
@@ -334,8 +336,10 @@ class LaravelGenerator:
             f"{self.output_dir}/models",
             f"{self.output_dir}/controllers",
             f"{self.output_dir}/requests",
+            f"{self.output_dir}/resources",
             f"{self.output_dir}/routes",
             f"{self.output_dir}/seeders",
+            f"{self.output_dir}/services",
         ]
 
         for dir_path in dirs:
@@ -832,6 +836,82 @@ class {class_name} extends FormRequest
 }}
 """
 
+    def generate_service(self, table: Dict):
+        """Genera el Service para una tabla"""
+        table_name = table['name']
+        model_name = self._to_studly_case(self._singular(table_name))
+        service_name = f"{model_name}Service"
+
+        content = self._generate_service_content(table, model_name, service_name)
+
+        filepath = f"{self.output_dir}/services/{service_name}.php"
+        with open(filepath, 'w', encoding='utf-8') as f:
+            f.write(content)
+
+        print(f"  ✓ Service generado: {service_name}.php")
+
+    def _generate_service_content(self, table: Dict, model_name: str, service_name: str) -> str:
+        """Genera el contenido del Service con la lógica de negocio"""
+        var_name = self._to_camel_case(model_name)
+        with_relations = self._get_with_relations(table['name'])
+        load_relations = self._get_load_relations_string(table['name'])
+
+        return f"""<?php
+
+namespace App\\Services;
+
+use App\\Models\\{model_name};
+use Illuminate\\Database\\Eloquent\\Collection;
+
+class {service_name}
+{{
+    /**
+     * Obtener todos los registros con sus relaciones.
+     */
+    public function getAll(): Collection
+    {{
+        return {model_name}::query(){with_relations}->get();
+    }}
+
+    /**
+     * Obtener un registro por ID con sus relaciones.
+     */
+    public function getById({model_name} ${var_name}): {model_name}
+    {{
+        {load_relations}
+        return ${var_name};
+    }}
+
+    /**
+     * Crear un nuevo registro.
+     */
+    public function create(array $data): {model_name}
+    {{
+        ${var_name} = {model_name}::create($data);
+        {load_relations}
+        return ${var_name};
+    }}
+
+    /**
+     * Actualizar un registro existente.
+     */
+    public function update({model_name} ${var_name}, array $data): {model_name}
+    {{
+        ${var_name}->update($data);
+        {load_relations}
+        return ${var_name};
+    }}
+
+    /**
+     * Eliminar un registro.
+     */
+    public function delete({model_name} ${var_name}): bool
+    {{
+        return (bool) ${var_name}->delete();
+    }}
+}}
+"""
+
     def generate_controller(self, table: Dict):
         """Genera el controlador API"""
         table_name = table['name']
@@ -845,10 +925,10 @@ class {class_name} extends FormRequest
             f.write(content)
 
     def _generate_controller_content(self, table: Dict, model_name: str, controller_name: str) -> str:
-        """Genera el contenido del controlador usando FormRequests"""
+        """Genera el contenido del controlador delegando lógica al Service"""
         var_name = self._to_camel_case(model_name)
-        with_relations = self._get_with_relations(table['name'])
-        load_relations = self._get_load_relations_string(table['name'])
+        service_name = f"{model_name}Service"
+        service_var = self._to_camel_case(service_name)
 
         store_request = f"Store{model_name}Request"
         update_request = f"Update{model_name}Request"
@@ -859,18 +939,23 @@ namespace App\\Http\\Controllers\\Api;
 
 use App\\Http\\Controllers\\Controller;
 use App\\Models\\{model_name};
+use App\\Services\\{service_name};
 use App\\Http\\Requests\\{store_request};
 use App\\Http\\Requests\\{update_request};
 use Illuminate\\Http\\JsonResponse;
 
 class {controller_name} extends Controller
 {{
+    public function __construct(
+        protected {service_name} ${service_var}
+    ) {{}}
+
     /**
      * Display a listing of the resource.
      */
     public function index(): JsonResponse
     {{
-        ${var_name}s = {model_name}::query(){with_relations}->get();
+        ${var_name}s = $this->{service_var}->getAll();
 
         return response()->json([
             'success' => true,
@@ -883,10 +968,7 @@ class {controller_name} extends Controller
      */
     public function store({store_request} $request): JsonResponse
     {{
-        ${var_name} = {model_name}::create($request->validated());
-
-        // Cargar relaciones
-        {load_relations}
+        ${var_name} = $this->{service_var}->create($request->validated());
 
         return response()->json([
             'success' => true,
@@ -900,8 +982,7 @@ class {controller_name} extends Controller
      */
     public function show({model_name} ${var_name}): JsonResponse
     {{
-        // Cargar relaciones
-        {load_relations}
+        ${var_name} = $this->{service_var}->getById(${var_name});
 
         return response()->json([
             'success' => true,
@@ -914,10 +995,7 @@ class {controller_name} extends Controller
      */
     public function update({update_request} $request, {model_name} ${var_name}): JsonResponse
     {{
-        ${var_name}->update($request->validated());
-
-        // Recargar relaciones
-        {load_relations}
+        ${var_name} = $this->{service_var}->update(${var_name}, $request->validated());
 
         return response()->json([
             'success' => true,
@@ -931,7 +1009,7 @@ class {controller_name} extends Controller
      */
     public function destroy({model_name} ${var_name}): JsonResponse
     {{
-        ${var_name}->delete();
+        $this->{service_var}->delete(${var_name});
 
         return response()->json([
             'success' => true,
